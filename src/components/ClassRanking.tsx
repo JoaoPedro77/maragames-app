@@ -12,6 +12,7 @@ export type RankingAluno = {
 type ClassRankingProps = {
   alunos: RankingAluno[];
   instituicaoNome: string;
+  instituicaoId?: number | null;
 };
 
 const AVATAR_CORES = [
@@ -34,7 +35,7 @@ function obterIniciais(nome: string) {
   return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
 }
 
-export function ClassRanking({ alunos, instituicaoNome }: ClassRankingProps) {
+export function ClassRanking({ alunos, instituicaoNome, instituicaoId }: ClassRankingProps) {
   return (
     <View className="gap-4 rounded-xl border border-slate-300 bg-slate-100 p-4 dark:border-slate-700 dark:bg-slate-800">
       <View className="flex-row flex-wrap items-center justify-between gap-2">
@@ -90,7 +91,14 @@ export function ClassRanking({ alunos, instituicaoNome }: ClassRankingProps) {
         </View>
       )}
 
-      <Link href="/rank" asChild>
+      <Link
+        href={
+          instituicaoId != null
+            ? { pathname: '/rank', params: { instituicaoId: String(instituicaoId) } }
+            : '/rank'
+        }
+        asChild
+      >
         <Pressable
           accessibilityRole="link"
           className="min-h-11 flex-row items-center justify-between gap-2 rounded-lg px-1 active:bg-violet-100 dark:active:bg-slate-700"

@@ -129,7 +129,13 @@ function InstitutionContent() {
           </View>
         </View>
         <View className="flex-row gap-2 border-t border-slate-300 pt-3 dark:border-slate-700">
-          <Link href="/rank" asChild>
+          <Link
+            href={{
+              pathname: '/rank',
+              params: { instituicaoId: String(instituicaoId) },
+            }}
+            asChild
+          >
             <Pressable
               accessibilityRole="link"
               className="min-h-14 min-w-0 flex-1 flex-row items-center gap-2 rounded-lg border border-slate-300 p-2 active:bg-violet-100 dark:border-slate-700 dark:active:bg-slate-700"
@@ -203,7 +209,11 @@ function InstitutionContent() {
         </View>
       </View>
 
-        <ClassRanking alunos={topAlunos} instituicaoNome={nome} />
+        <ClassRanking
+          alunos={topAlunos}
+          instituicaoNome={nome}
+          instituicaoId={instituicaoId}
+        />
       <View className="gap-3 rounded-xl border border-slate-300 bg-slate-100 p-4 dark:border-slate-700 dark:bg-slate-800">
         <View className="flex-row flex-wrap items-center justify-between gap-2">
           <Text className="text-base font-extrabold text-slate-900 dark:text-slate-100">

@@ -17,21 +17,23 @@ export type AlunoRanking = AlunoRankingBase & {
   trilhasConcluidas: number
 }
 
-export function useRankController() {
+export function useRankController(instituicaoIdParam?: number | null) {
   const { usuario } = useAuth()
   const [alunos, setAlunos] = useState<AlunoRanking[]>([])
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState(false)
 
-  const porInstituicao =
-    usuario?.perfil === 'gestor' || usuario?.perfil === 'aluno'
-  const instituicaoId = porInstituicao ? usuario?.instituicaoId ?? null : null
+  const ehAdmin = usuario?.perfil === 'admin'
+  const instituicaoId = ehAdmin
+    ? instituicaoIdParam ?? null
+    : usuario?.instituicaoId ?? null
+  const porInstituicao = instituicaoId !== null
 
   const carregarRanking = useCallback(async () => {
     setCarregando(true)
     setErro(false)
 
-    if (porInstituicao && instituicaoId === null) {
+    if (!ehAdmin && instituicaoId === null) {
       setAlunos([])
       setErro(true)
       setCarregando(false)
@@ -68,7 +70,7 @@ export function useRankController() {
     } finally {
       setCarregando(false)
     }
-  }, [porInstituicao, instituicaoId])
+  }, [ehAdmin, instituicaoId])
 
   return {
     alunos,

@@ -45,6 +45,7 @@ export function RankCard(props: RankProps) {
         : 'bg-slate-50 dark:bg-slate-800'
 
     return (
+        
         <Pressable
             accessibilityRole={props.onPress ? 'button' : undefined}
             disabled={!props.onPress}

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import type { AlunoInstituicao, Instituicao } from '../../types/User'
+import type { AlunoInstituicao, Instituicao, RemoverResult } from '../../types/User'
 
 const COLUNAS_INSTITUICAO = 'id, nome, email, tipo'
 const COLUNAS_ALUNO =
@@ -21,6 +21,47 @@ export function useInstitutionDashboardController(
   const [alunos, setAlunos] = useState<AlunoInstituicao[]>([])
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState(false)
+
+  async function institutionRemove(
+    instituicaoId: number
+  ): Promise<RemoverResult> {
+    if (!Number.isFinite(instituicaoId)) {
+      return { ok: false, message: 'Instituição inválida.' }
+    }
+
+    try {
+      const alunosResult = await supabase
+        .from('aluno_instituicao')
+        .delete()
+        .eq('instituicao_id', instituicaoId)
+
+      if (alunosResult.error) {
+        return { ok: false, message: 'Não foi possível remover os alunos.' }
+      }
+
+      const gestoresResult = await supabase
+        .from('gestor_instituicao')
+        .delete()
+        .eq('instituicao_id', instituicaoId)
+
+      if (gestoresResult.error) {
+        return { ok: false, message: 'Não foi possível remover os gestores.' }
+      }
+
+      const instituicaoResult = await supabase
+        .from('instituicao')
+        .delete()
+        .eq('id', instituicaoId)
+
+      if (instituicaoResult.error) {
+        return { ok: false, message: 'Não foi possível remover a instituição.' }
+      }
+
+      return { ok: true }
+    } catch {
+      return { ok: false, message: 'Não foi possível conectar. Tente novamente.' }
+    }
+  }
 
   const metricas = useMemo<MetricasInstituicao>(() => {
     const totalAlunos = alunos.length
@@ -123,5 +164,6 @@ export function useInstitutionDashboardController(
     carregando,
     erro,
     carregarDashboard,
+    institutionRemove
   }
 }

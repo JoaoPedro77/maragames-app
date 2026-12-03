@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
-import type { AlunoInstituicao } from '../../types/User'
+import type { AlunoInstituicao, RemoverResult } from '../../types/User'
 
 const COLUNAS_ALUNO =
   'id, instituicao_id, nome, email, xp, nivel, trilhas_completas, trilhas_andamento, duvidas'
@@ -138,6 +138,42 @@ export function useAlunoDetalheController(id?: string) {
     )
   }, [id])
 
+  const removerAluno = useCallback(
+    async (alunoId: number): Promise<RemoverResult> => {
+      if (!Number.isFinite(alunoId)) {
+        return { ok: false, message: 'Aluno inválido.' }
+      }
+
+      if (perfil !== 'admin') {
+        return {
+          ok: false,
+          message: 'Apenas o administrador pode remover alunos.',
+        }
+      }
+
+      try {
+        const { error } = await supabase
+          .from('aluno_instituicao')
+          .delete()
+          .eq('id', alunoId)
+
+        if (error) {
+          return { ok: false, message: 'Não foi possível remover o aluno.' }
+        }
+
+        setAluno(null)
+
+        return { ok: true }
+      } catch {
+        return {
+          ok: false,
+          message: 'Não foi possível conectar. Tente novamente.',
+        }
+      }
+    },
+    [perfil]
+  )
+
   return {
     aluno,
     carregando,
@@ -145,5 +181,6 @@ export function useAlunoDetalheController(id?: string) {
     semPermissao,
     carregarAluno,
     recarregarDuvidas,
+    removerAluno,
   }
 }

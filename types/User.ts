@@ -58,3 +58,5 @@ export type CadastroResult =
     | { status: 'sucesso'; role: 'instituicao'; usuario: Instituicao }
     | { status: 'sucesso'; role: 'gestor'; usuario: GestorInstituicao }
     | { status: 'sucesso'; role: 'aluno'; usuario: AlunoInstituicao }
+
+export type RemoverResult = { ok: true } | { ok: false; message: string }

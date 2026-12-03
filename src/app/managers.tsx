@@ -5,9 +5,12 @@ import { PageCard } from '@/components/PageCard';
 import { Input } from '@/components/Input';
 import { Icon } from '@/components/Icon';
 import { Button } from '@/components/Button';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { OverflowMenu } from '@/components/OverflowMenu';
 import { RoleGate } from '@/components/RoleGate';
 import { useAuth } from '@/contexts/AuthContext';
 import { useManagersController } from '@/controllers/managersController';
+import type { GestorInstituicao } from '../../types/User';
 
 export default function ManagersScreen() {
   return (
@@ -41,6 +44,7 @@ function ManagersContent() {
 
   const { usuario } = useAuth();
   const ehGestor = usuario?.perfil === 'gestor';
+  const ehAdmin = usuario?.perfil === 'admin';
   const idParam = params.id ? Number(params.id) : null;
   const idValido =
     idParam !== null && !Number.isNaN(idParam) ? idParam : null;
@@ -48,7 +52,7 @@ function ManagersContent() {
     ? usuario?.instituicaoId ?? null
     : idValido;
 
-  const { gestores, carregando, erro, carregarGestores } =
+  const { gestores, carregando, erro, carregarGestores, removerGestor } =
     useManagersController(instituicaoId);
 
   useEffect(() => {
@@ -56,6 +60,43 @@ function ManagersContent() {
   }, [carregarGestores]);
 
   const [search, setSearch] = useState('');
+  const [gestorSelecionado, setGestorSelecionado] =
+    useState<GestorInstituicao | null>(null);
+  const [removendo, setRemovendo] = useState(false);
+  const [erroRemocao, setErroRemocao] = useState<string | null>(null);
+
+  function pedirRemocao(gestor: GestorInstituicao) {
+    setErroRemocao(null);
+    setGestorSelecionado(gestor);
+  }
+
+  function cancelarRemocao() {
+    if (removendo) {
+      return;
+    }
+
+    setGestorSelecionado(null);
+    setErroRemocao(null);
+  }
+
+  async function confirmarRemocao() {
+    if (!gestorSelecionado || removendo) {
+      return;
+    }
+
+    setRemovendo(true);
+    setErroRemocao(null);
+
+    const resultado = await removerGestor(gestorSelecionado.id);
+    setRemovendo(false);
+
+    if (resultado.ok) {
+      setGestorSelecionado(null);
+      return;
+    }
+
+    setErroRemocao(resultado.message);
+  }
 
   const gestoresFiltrados = useMemo(() => {
     const query = search.toLowerCase().trim();
@@ -218,6 +259,20 @@ function ManagersContent() {
                     </Text>
                   </View>
                 </View>
+
+                {ehAdmin && (
+                  <OverflowMenu
+                    accessibilityLabel={`Mais opções de ${gestor.nome}`}
+                    items={[
+                      {
+                        label: 'Remover gestor',
+                        icon: 'trash-can-outline',
+                        destructive: true,
+                        onPress: () => pedirRemocao(gestor),
+                      },
+                    ]}
+                  />
+                )}
               </View>
             </PageCard>
           ))
@@ -232,6 +287,20 @@ function ManagersContent() {
           onPress={() => router.navigate('/register')}
         />
       )}
+
+      <ConfirmDialog
+        visible={gestorSelecionado !== null}
+        title="Remover gestor"
+        message={`Tem certeza que deseja remover "${
+          gestorSelecionado?.nome ?? ''
+        }"? O acesso deste gestor será revogado. Esta ação não pode ser desfeita.`}
+        confirmLabel="Remover"
+        destructive
+        loading={removendo}
+        erro={erroRemocao}
+        onCancel={cancelarRemocao}
+        onConfirm={confirmarRemocao}
+      />
     </ScrollView>
   );
 }

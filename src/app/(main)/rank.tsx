@@ -1,9 +1,9 @@
 import { Card } from '@/components/Card';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, ScrollView, View, Text } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { Input } from '@/components/Input';
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { useRankController } from '@/controllers/rankController';
 import { RoleGate } from '@/components/RoleGate';
 import { Pagination } from '@/components/Pagination';
@@ -31,9 +31,11 @@ function RankContent() {
     const { alunos, porInstituicao, carregarRanking } = useRankController(instituicaoId)
     const podeAbrirPerfil = usuario?.perfil !== 'aluno'
 
-    useEffect(() => {
-        carregarRanking()
-    }, [carregarRanking])
+    useFocusEffect(
+        useCallback(() => {
+            carregarRanking()
+        }, [carregarRanking])
+    )
 
     const [page, setPage] = useState(1)
     const [search, setSearch] = useState('')

@@ -1,8 +1,10 @@
 import { Pressable, ScrollView, Text, View, ActivityIndicator } from 'react-native';
-import { useLocalSearchParams, Link } from 'expo-router';
-import { useEffect } from 'react';
+import { useLocalSearchParams, Link, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { Button } from '@/components/Button';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { OverflowMenu } from '@/components/OverflowMenu';
 import { MetricCard } from '@/components/MetricCard';
 import { WeeklyEngagement } from '@/components/WeeklyEngagement';
 import { OngoingTracks } from '@/components/OngoingTracks';
@@ -25,8 +27,10 @@ function InstitutionContent() {
     nome?: string;
     tipo?: string;
   }>();
+  const router = useRouter();
   const { usuario } = useAuth();
   const ehGestor = usuario?.perfil === 'gestor';
+  const ehAdmin = usuario?.perfil === 'admin';
   const idParam = params.id ? Number(params.id) : null;
   const instituicaoId = ehGestor
     ? usuario?.instituicaoId ?? null
@@ -42,7 +46,11 @@ function InstitutionContent() {
     carregando,
     erro,
     carregarDashboard,
+    institutionRemove
   } = useInstitutionDashboardController(instituicaoId);
+  const [mostrarConfirmacao, setMostrarConfirmacao] = useState(false);
+  const [removendo, setRemovendo] = useState(false);
+  const [erroRemocao, setErroRemocao] = useState<string | null>(null);
 
   useEffect(() => {
     carregarDashboard();
@@ -100,6 +108,40 @@ function InstitutionContent() {
     );
   }
 
+  function openSpaceRemove() {
+    setErroRemocao(null);
+    setMostrarConfirmacao(true);
+  }
+
+  function closeSpaceRemove() {
+    if (removendo) {
+      return;
+    }
+
+    setMostrarConfirmacao(false);
+    setErroRemocao(null);
+  }
+
+  async function confirmarRemocao() {
+    if (!instituicaoId || removendo) {
+      return;
+    }
+
+    setRemovendo(true);
+    setErroRemocao(null);
+
+    const resultado = await institutionRemove(instituicaoId);
+    setRemovendo(false);
+
+    if (resultado.ok) {
+      setMostrarConfirmacao(false);
+      router.replace('/institutions');
+      return;
+    }
+
+    setErroRemocao(resultado.message);
+  }
+
   const nome = instituicao.nome;
   const tipo = instituicao.tipo;
 
@@ -119,13 +161,28 @@ function InstitutionContent() {
             <Icon name="bank-outline" size={24} color="#cabeff" />
           </View>
 
-          <View className="flex-1 gap-1">
-            <Text className="text-xs font-bold uppercase text-violet-700 dark:text-violet-300">
-              {tipo}
-            </Text>
-            <Text className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
-              {nome}
-            </Text>
+          <View className="flex-1 flex-row items-center justify-between">
+            <View className="gap-1">
+              <Text className="text-xs font-bold uppercase text-violet-700 dark:text-violet-300">
+                {tipo}
+              </Text>
+              <Text className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
+                {nome}
+              </Text>
+            </View>
+            {ehAdmin && (
+              <OverflowMenu
+                accessibilityLabel="Mais opções da instituição"
+                items={[
+                  {
+                    label: 'Remover instituição',
+                    icon: 'trash-can-outline',
+                    destructive: true,
+                    onPress: openSpaceRemove,
+                  },
+                ]}
+              />
+            )}
           </View>
         </View>
         <View className="flex-row gap-2 border-t border-slate-300 pt-3 dark:border-slate-700">
@@ -148,25 +205,25 @@ function InstitutionContent() {
               </Text>
             </Pressable>
           </Link>
-            <Link
-              href={{
-                pathname: '/managers',
-                params: { id: String(instituicaoId), nome, tipo },
-              }}
-              asChild
+          <Link
+            href={{
+              pathname: '/managers',
+              params: { id: String(instituicaoId), nome, tipo },
+            }}
+            asChild
+          >
+            <Pressable
+              accessibilityRole="link"
+              className="min-h-14 min-w-0 flex-1 flex-row items-center gap-2 rounded-lg border border-slate-300 p-2 active:bg-violet-100 dark:border-slate-700 dark:active:bg-slate-700"
             >
-              <Pressable
-                accessibilityRole="link"
-                className="min-h-14 min-w-0 flex-1 flex-row items-center gap-2 rounded-lg border border-slate-300 p-2 active:bg-violet-100 dark:border-slate-700 dark:active:bg-slate-700"
-              >
-                <View className="h-8 w-8 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-400/10">
-                  <Icon name="badge-account-horizontal-outline" size={20} color="#1d4ed8" darkColor="#adc6ff" />
-                </View>
-                <Text className="flex-1 text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Ver Gestores
-                </Text>
-              </Pressable>
-            </Link>
+              <View className="h-8 w-8 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-400/10">
+                <Icon name="badge-account-horizontal-outline" size={20} color="#1d4ed8" darkColor="#adc6ff" />
+              </View>
+              <Text className="flex-1 text-xs font-bold text-slate-700 dark:text-slate-300">
+                Ver Gestores
+              </Text>
+            </Pressable>
+          </Link>
         </View>
       </View>
       <View className="gap-3">
@@ -209,11 +266,11 @@ function InstitutionContent() {
         </View>
       </View>
 
-        <ClassRanking
-          alunos={topAlunos}
-          instituicaoNome={nome}
-          instituicaoId={instituicaoId}
-        />
+      <ClassRanking
+        alunos={topAlunos}
+        instituicaoNome={nome}
+        instituicaoId={instituicaoId}
+      />
       <View className="gap-3 rounded-xl border border-slate-300 bg-slate-100 p-4 dark:border-slate-700 dark:bg-slate-800">
         <View className="flex-row flex-wrap items-center justify-between gap-2">
           <Text className="text-base font-extrabold text-slate-900 dark:text-slate-100">
@@ -249,6 +306,18 @@ function InstitutionContent() {
 
       <WeeklyEngagement />
       <OngoingTracks />
+
+      <ConfirmDialog
+        visible={mostrarConfirmacao}
+        title="Remover instituição"
+        message={`Tem certeza que deseja remover "${nome}"? Todos os gestores e alunos vinculados também serão removidos. Esta ação não pode ser desfeita.`}
+        confirmLabel="Remover"
+        destructive
+        loading={removendo}
+        erro={erroRemocao}
+        onCancel={closeSpaceRemove}
+        onConfirm={confirmarRemocao}
+      />
     </ScrollView>
   );
 }

@@ -1,10 +1,12 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { GradientText } from '@/components/GradientText';
 import { Card } from '@/components/Card';
 import { PageCard } from '@/components/PageCard';
 import { Icon } from '@/components/Icon';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { OverflowMenu } from '@/components/OverflowMenu';
 import { RoleGate } from '@/components/RoleGate';
 import { useAuth } from '@/contexts/AuthContext';
 import { homePorPerfil } from '@/hooks/useRequireRole';
@@ -54,7 +56,13 @@ function ProfileContent() {
     semPermissao,
     carregarAluno,
     recarregarDuvidas,
+    removerAluno,
   } = useAlunoDetalheController(idAlvo);
+
+  const ehAdmin = usuario?.perfil === 'admin';
+  const [mostrarConfirmacao, setMostrarConfirmacao] = useState(false);
+  const [removendo, setRemovendo] = useState(false);
+  const [erroRemocao, setErroRemocao] = useState<string | null>(null);
 
   useEffect(() => {
     if (idAlvo) {
@@ -125,6 +133,40 @@ function ProfileContent() {
     aluno.nome
   )}&background=7a2bcd&color=fff&size=200`;
 
+  function abrirRemocao() {
+    setErroRemocao(null);
+    setMostrarConfirmacao(true);
+  }
+
+  function cancelarRemocao() {
+    if (removendo) {
+      return;
+    }
+
+    setMostrarConfirmacao(false);
+    setErroRemocao(null);
+  }
+
+  async function confirmarRemocao() {
+    if (!aluno || removendo) {
+      return;
+    }
+
+    setRemovendo(true);
+    setErroRemocao(null);
+
+    const resultado = await removerAluno(aluno.id);
+    setRemovendo(false);
+
+    if (resultado.ok) {
+      setMostrarConfirmacao(false);
+      router.replace('/rank');
+      return;
+    }
+
+    setErroRemocao(resultado.message);
+  }
+
   const stats = [
     { label: 'XP', value: aluno.xp.toLocaleString('pt-BR') },
     { label: 'Nível', value: aluno.nivel.toString() },
@@ -140,16 +182,31 @@ function ProfileContent() {
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
       >
-        <View className="flex flex-row gap-4 pt-5 items-center">
-          <Image className="rounded-full h-20 w-20" source={{ uri: avatar }} />
-          <View>
-            <Text className="text-3xl text-slate-600 dark:text-slate-200 font-extrabold">
-              {aluno.nome}
-            </Text>
-            <Text className="text-slate-400 dark:text-slate-500 text-lg">
-              {username}
-            </Text>
+        <View className="flex flex-row gap-4 pt-5 items-center justify-between">
+          <View className="flex flex-1 flex-row items-center gap-4">
+            <Image className="rounded-full h-20 w-20" source={{ uri: avatar }} />
+            <View className="flex-1">
+              <Text className="text-3xl text-slate-600 dark:text-slate-200 font-extrabold">
+                {aluno.nome}
+              </Text>
+              <Text className="text-slate-400 dark:text-slate-500 text-lg">
+                {username}
+              </Text>
+            </View>
           </View>
+          {ehAdmin && (
+            <OverflowMenu
+              accessibilityLabel="Mais opções do aluno"
+              items={[
+                {
+                  label: 'Remover aluno',
+                  icon: 'trash-can-outline',
+                  destructive: true,
+                  onPress: abrirRemocao,
+                },
+              ]}
+            />
+          )}
         </View>
 
         <View className="mt-8 flex flex-col gap-2 items-center justify-center">
@@ -222,6 +279,17 @@ function ProfileContent() {
           </PageCard>
         )}
 
+        <ConfirmDialog
+          visible={mostrarConfirmacao}
+          title="Remover aluno"
+          message={`Tem certeza que deseja remover "${aluno.nome}"? O acesso deste aluno será revogado. Esta ação não pode ser desfeita.`}
+          confirmLabel="Remover"
+          destructive
+          loading={removendo}
+          erro={erroRemocao}
+          onCancel={cancelarRemocao}
+          onConfirm={confirmarRemocao}
+        />
       </ScrollView>
     </View>
   );

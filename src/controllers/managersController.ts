@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import type { GestorInstituicao } from '../../types/User'
+import type { GestorInstituicao, RemoverResult } from '../../types/User'
 
 const COLUNAS_GESTOR = 'id, instituicao_id, nome, email'
 
@@ -42,10 +42,42 @@ export function useManagersController(instituicaoId?: number | null) {
     }
   }, [instituicaoId])
 
+  const removerGestor = useCallback(
+    async (gestorId: number): Promise<RemoverResult> => {
+      if (!Number.isFinite(gestorId)) {
+        return { ok: false, message: 'Gestor inválido.' }
+      }
+
+      try {
+        const { error } = await supabase
+          .from('gestor_instituicao')
+          .delete()
+          .eq('id', gestorId)
+
+        if (error) {
+          return { ok: false, message: 'Não foi possível remover o gestor.' }
+        }
+
+        setGestores((atuais) =>
+          atuais.filter((gestor) => gestor.id !== gestorId)
+        )
+
+        return { ok: true }
+      } catch {
+        return {
+          ok: false,
+          message: 'Não foi possível conectar. Tente novamente.',
+        }
+      }
+    },
+    []
+  )
+
   return {
     gestores,
     carregando,
     erro,
     carregarGestores,
+    removerGestor,
   }
 }

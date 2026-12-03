@@ -88,7 +88,7 @@ function Instituicoes() {
                     </View>
                     <View className="flex-row gap-3">
                         {dados.map((dado) => (
-                            <PageCard key={dado.title} className="flex-1">
+                            <PageCard key={dado.title} className="flex-1 border dark:border-[#48368c]">
                                 <View className='flex-row gap-1 items-center'>
                                     <Icon name={dado.icon} size={16} color="#94a3b8" darkColor="#cbd5e1" />
                                     <Text className="text-sm font-bold text-slate-600 dark:text-slate-400">

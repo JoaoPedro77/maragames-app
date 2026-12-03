@@ -1,6 +1,6 @@
 import { Button } from "@/components/Button"
-import { View, ScrollView, Text, TextInputProps, KeyboardAvoidingView, Platform } from "react-native"
-import { useEffect, useState } from "react"
+import { View, ScrollView, Text, TextInputProps, KeyboardAvoidingView } from "react-native"
+import { useEffect, useRef, useState, type ComponentRef } from "react"
 import { Input } from "@/components/Input"
 import { PageCard } from "@/components/PageCard"
 import { Select } from "@/components/Select"
@@ -48,6 +48,8 @@ function Cadastro() {
     const [instituicoes, setInstituicoes] = useState<Instituicao[]>([])
     const [gestores, setGestores] = useState<GestorInstituicao[]>([])
     const [alunos, setAlunos] = useState<AlunoInstituicao[]>([])
+    const [keyboardOffset, setKeyboardOffset] = useState(0)
+    const areaRef = useRef<ComponentRef<typeof View>>(null)
 
     const {
         erro,
@@ -145,13 +147,22 @@ function Cadastro() {
     }
 
     return (
-        <View className="flex-1 bg-white dark:bg-slate-900">
+        <View
+            ref={areaRef}
+            className="flex-1 bg-white dark:bg-slate-900"
+            onLayout={() => {
+                areaRef.current?.measureInWindow((_x, y) => setKeyboardOffset(y))
+            }}
+        >
             <KeyboardAvoidingView
-                className="flex-1"
-                behavior={Platform.OS === 'ios' ? 'padding' : "padding"}
+                style={{ flex: 1 }}
+                behavior="padding"
+                keyboardVerticalOffset={keyboardOffset + 80}
             >
                 <ScrollView
                     className="flex-1 bg-white dark:bg-slate-900 gap-3 pt-4 px-6"
+                    contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
+                    keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
                 >
                     <View className="flex-grow gap-5">

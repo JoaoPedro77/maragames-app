@@ -290,11 +290,11 @@ function InstitutionContent() {
               key={aluno.id}
               className="gap-1 rounded-lg border border-slate-300 p-2 dark:border-slate-700"
             >
-              <Text className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              <Text className="text-md font-bold text-slate-900 dark:text-slate-100">
                 {aluno.nome}
               </Text>
               <Text
-                className="text-xs text-slate-600 dark:text-slate-400"
+                className="text-sm text-slate-600 dark:text-slate-400"
                 numberOfLines={3}
               >
                 {aluno.duvidas}

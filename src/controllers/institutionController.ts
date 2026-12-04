@@ -30,31 +30,21 @@ export function useInstitutionDashboardController(
     }
 
     try {
-      const alunosResult = await supabase
-        .from('aluno_instituicao')
-        .delete()
-        .eq('instituicao_id', instituicaoId)
+      const { data, error } = await supabase.functions.invoke('remover-registro', {
+        body: { tipo: 'instituicao', id: instituicaoId },
+      })
 
-      if (alunosResult.error) {
-        return { ok: false, message: 'Não foi possível remover os alunos.' }
-      }
-
-      const gestoresResult = await supabase
-        .from('gestor_instituicao')
-        .delete()
-        .eq('instituicao_id', instituicaoId)
-
-      if (gestoresResult.error) {
-        return { ok: false, message: 'Não foi possível remover os gestores.' }
-      }
-
-      const instituicaoResult = await supabase
-        .from('instituicao')
-        .delete()
-        .eq('id', instituicaoId)
-
-      if (instituicaoResult.error) {
+      if (error) {
         return { ok: false, message: 'Não foi possível remover a instituição.' }
+      }
+
+      const resultado = data as { ok?: boolean; message?: string } | null
+
+      if (!resultado?.ok) {
+        return {
+          ok: false,
+          message: resultado?.message ?? 'Não foi possível remover a instituição.',
+        }
       }
 
       return { ok: true }

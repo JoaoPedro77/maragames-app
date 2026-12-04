@@ -4,8 +4,8 @@ import { Icon } from "@/components/Icon"
 import { PageCard } from "@/components/PageCard"
 import { Badge } from "@/components/Badge"
 import type { MaterialDesignIconsIconName } from "@react-native-vector-icons/material-design-icons"
-import { useRouter } from "expo-router"
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react"
+import { useFocusEffect, useRouter } from "expo-router"
+import { useCallback, useMemo, useRef, useState, type ComponentRef } from "react"
 import { useInstitutionsController } from "@/controllers/institutionsController"
 import { RoleGate } from "@/components/RoleGate"
 import { Pagination } from "@/components/Pagination"
@@ -30,9 +30,11 @@ function Instituicoes() {
     const router = useRouter()
     const { instituicoes, carregando, erro, carregarInstituicoes } = useInstitutionsController()
 
-    useEffect(() => {
-        carregarInstituicoes()
-    }, [carregarInstituicoes])
+    useFocusEffect(
+        useCallback(() => {
+            carregarInstituicoes()
+        }, [carregarInstituicoes])
+    )
 
     const totais = useMemo(
         () =>

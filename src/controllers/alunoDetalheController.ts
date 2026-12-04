@@ -152,13 +152,21 @@ export function useAlunoDetalheController(id?: string) {
       }
 
       try {
-        const { error } = await supabase
-          .from('aluno_instituicao')
-          .delete()
-          .eq('id', alunoId)
+        const { data, error } = await supabase.functions.invoke('remover-registro', {
+          body: { tipo: 'aluno', id: alunoId },
+        })
 
         if (error) {
           return { ok: false, message: 'Não foi possível remover o aluno.' }
+        }
+
+        const resultado = data as { ok?: boolean; message?: string } | null
+
+        if (!resultado?.ok) {
+          return {
+            ok: false,
+            message: resultado?.message ?? 'Não foi possível remover o aluno.',
+          }
         }
 
         setAluno(null)

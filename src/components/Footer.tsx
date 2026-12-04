@@ -40,6 +40,12 @@ export function Footer() {
         return null
     }
 
+    if (usuario.perfil === 'aluno') {
+        return (
+            <View className="pb-16"/>
+        )
+    }
+
     const botoes = botoesPorPerfil[usuario.perfil]
 
     return (

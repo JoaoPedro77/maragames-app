@@ -49,13 +49,21 @@ export function useManagersController(instituicaoId?: number | null) {
       }
 
       try {
-        const { error } = await supabase
-          .from('gestor_instituicao')
-          .delete()
-          .eq('id', gestorId)
+        const { data, error } = await supabase.functions.invoke('remover-registro', {
+          body: { tipo: 'gestor', id: gestorId },
+        })
 
         if (error) {
           return { ok: false, message: 'Não foi possível remover o gestor.' }
+        }
+
+        const resultado = data as { ok?: boolean; message?: string } | null
+
+        if (!resultado?.ok) {
+          return {
+            ok: false,
+            message: resultado?.message ?? 'Não foi possível remover o gestor.',
+          }
         }
 
         setGestores((atuais) =>
